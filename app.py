@@ -10,9 +10,10 @@ import streamlit as st
 MODEL_DIR = Path(__file__).parent / 'model'
 sys.path.insert(0, str(MODEL_DIR))  # model.joblib memanggil t3_fitur.py saat dimuat
 
-# Harga di dataset dalam dolar AS; form memakai rupiah dengan kurs tetap ini.
-# Sumber: kurs pasar spot sekitar Rp18.400-18.450 per USD, pertengahan Desember 2026.
-KURS = 18_400
+# Pilihan harga di form (Rp). Model hanya memakai kategorinya (murah/sedang/mahal), lihat metadata.
+PILIHAN_HARGA = [5_000, 10_000, 15_000, 20_000, 25_000, 30_000, 40_000, 50_000, 75_000, 100_000, 150_000,
+                 200_000, 250_000, 300_000, 400_000, 500_000, 750_000, 1_000_000, 1_500_000, 2_000_000,
+                 3_000_000, 5_000_000, 10_000_000]
 
 # Kunci form (satuan yang dilihat pengguna) -> kolom model (satuan dataset)
 LABEL = {
@@ -33,6 +34,7 @@ GRUP = {
     'Pembeli': ['Prior_purchases'],
 }
 SKENARIO = {
+    'Paket kecil Rp25.000, 0,5 kg': {'harga_rp': 25_000, 'berat_kg': 0.5},
     'Diskon besar': {'Discount_offered': 40},
     'Barang 3 kg': {'berat_kg': 3.0},
     'Barang 5 kg, diskon kecil': {'berat_kg': 5.0, 'Discount_offered': 3},
@@ -79,35 +81,41 @@ RENTANG = meta['rentang_numerik']
 UMUM_MODEL = meta['nilai_umum']
 
 # Batas dan nilai umum dalam satuan form
-LANGKAH_HARGA = 50_000
-_bawah, _atas = (v * KURS for v in RENTANG['Cost_of_the_Product'])
-PILIHAN_HARGA = list(range(-(-int(_bawah) // LANGKAH_HARGA) * LANGKAH_HARGA, int(_atas) + 1, LANGKAH_HARGA))
-BERAT_MIN, BERAT_MAX = (round(v / 1000, 1) for v in RENTANG['Weight_in_gms'])
+BATAS_RP = meta['kategori_harga']['batas_rupiah']
+BERAT_DATA_MIN, BERAT_MAX = (round(v / 1000, 1) for v in RENTANG['Weight_in_gms'])
+BERAT_MIN = 0.1  # paket < 1 kg umum di Indonesia, tapi tidak ada di data: dihitung sebagai BERAT_DATA_MIN
 UMUM = {
     'Mode_of_Shipment': UMUM_MODEL['Mode_of_Shipment'],
     'berat_kg': round(UMUM_MODEL['Weight_in_gms'] / 1000, 1),
     'Product_importance': UMUM_MODEL['Product_importance'],
-    'harga_rp': round(UMUM_MODEL['Cost_of_the_Product'] * KURS / LANGKAH_HARGA) * LANGKAH_HARGA,
+    'harga_rp': 50_000,  # contoh harga di kategori paling umum (murah); model hanya membaca kategorinya
     'Discount_offered': UMUM_MODEL['Discount_offered'],
     'Prior_purchases': UMUM_MODEL['Prior_purchases'],
 }
 
 
+def kategori_harga(rp):
+    return next(k for k, (bawah, atas) in BATAS_RP.items() if rp >= bawah and (atas is None or rp < atas))
+
+
+assert UMUM_MODEL['Kategori_Harga'] == kategori_harga(UMUM['harga_rp'])
+
+
 def ke_model(isian):
-    """Ubah isian form (Rp, kg) ke satuan dataset (USD, gram)."""
+    """Ubah isian form (Rp, kg) ke kolom model (kategori harga, gram)."""
     return {
         'Mode_of_Shipment': isian['Mode_of_Shipment'],
-        'Cost_of_the_Product': isian['harga_rp'] / KURS,
+        'Kategori_Harga': kategori_harga(isian['harga_rp']),
         'Prior_purchases': isian['Prior_purchases'],
         'Product_importance': isian['Product_importance'],
         'Discount_offered': isian['Discount_offered'],
-        'Weight_in_gms': isian['berat_kg'] * 1000,
+        'Weight_in_gms': max(isian['berat_kg'], BERAT_DATA_MIN) * 1000,
     }
 
 
 def teks_nilai(kunci, nilai):
     if kunci == 'harga_rp':
-        return 'Rp' + f'{nilai:,.0f}'.replace(',', '.')
+        return 'Rp' + f'{nilai:,.0f}'.replace(',', '.') + f', {kategori_harga(nilai)}'
     if kunci == 'berat_kg':
         return f'{nilai:.1f}'.replace('.', ',') + ' kg'
     if kunci == 'Discount_offered':
@@ -145,12 +153,13 @@ with st.sidebar:
                 elif kunci == 'harga_rp':
                     st.select_slider(label, PILIHAN_HARGA, key=kunci,
                                      format_func=lambda v: teks_nilai('harga_rp', v),
-                                     help='Kelipatan Rp50.000. Dikonversi ke dolar AS dengan kurs '
-                                          + f'Rp{KURS:,}'.replace(',', '.') + ' per USD.')
+                                     help='Model hanya membaca kategorinya: murah (di bawah Rp100.000), '
+                                          'sedang (Rp100.000 sampai Rp500.000), mahal (di atas Rp500.000).')
                 elif kunci == 'berat_kg':
                     st.number_input(label, min_value=BERAT_MIN, max_value=BERAT_MAX, step=0.1, format='%.1f',
-                                    key=kunci, help=f'Rentang di data latih: {teks_nilai(kunci, BERAT_MIN)} '
-                                                    f'sampai {teks_nilai(kunci, BERAT_MAX)}')
+                                    key=kunci, help=f'Data latih hanya berisi paket {teks_nilai(kunci, BERAT_DATA_MIN)} '
+                                                    f'sampai {teks_nilai(kunci, BERAT_MAX)}. Paket yang lebih ringan '
+                                                    f'dihitung sebagai {teks_nilai(kunci, BERAT_DATA_MIN)}.')
                 else:
                     bawah, atas = RENTANG[kunci]
                     bantuan = ('Diskon dianggap dalam persen. ' if kunci == 'Discount_offered' else
@@ -195,6 +204,9 @@ else:
             st.metric('Peluang terlambat', f'{peluang:.0%}')
             st.progress(peluang)
             st.caption(f'Paket dianggap terlambat jika peluangnya {THRESHOLD:.0%} atau lebih.')
+            if isian['berat_kg'] < BERAT_DATA_MIN:
+                st.caption(f'Berat {teks_nilai("berat_kg", isian["berat_kg"])} dihitung sebagai '
+                           f'{teks_nilai("berat_kg", BERAT_DATA_MIN)}, berat terkecil di data latih.')
 
     st.header('Apa yang paling menggeser peluang')
     selisih = sorted(((peluang - float(p), k) for p, k in zip(peluang_semua[1:], pembanding)),
@@ -225,7 +237,7 @@ st.markdown(
 )
 st.caption(
     f'Model: {meta["model"]}, diuji pada data uji yang tidak dipakai saat training. Precision {uji["Precision"]:.2f}, '
-    f'recall {uji["Recall"]:.2f}, ROC-AUC {uji["ROC-AUC"]:.2f}. Harga dikonversi dengan kurs tetap '
-    + f'Rp{KURS:,}'.replace(',', '.') + ' per USD. Data: E-Commerce Shipping Data '
+    f'recall {uji["Recall"]:.2f}, ROC-AUC {uji["ROC-AUC"]:.2f}. Harga di dataset dalam dolar AS, jadi model '
+    'memakai kategori harganya; padanan rupiah tiap kategori adalah asumsi tim. Data: E-Commerce Shipping Data '
     '([Kaggle](https://www.kaggle.com/datasets/prachi13/customer-analytics)). Tugas DATASCAPE Academy 2026.'
 )

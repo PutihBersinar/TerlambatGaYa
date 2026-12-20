@@ -7,7 +7,7 @@
   },
   "kolom_input": [
     "Mode_of_Shipment",
-    "Cost_of_the_Product",
+    "Kategori_Harga",
     "Prior_purchases",
     "Product_importance",
     "Discount_offered",
@@ -23,13 +23,14 @@
       "high",
       "low",
       "medium"
+    ],
+    "Kategori_Harga": [
+      "mahal",
+      "murah",
+      "sedang"
     ]
   },
   "rentang_numerik": {
-    "Cost_of_the_Product": [
-      96,
-      310
-    ],
     "Prior_purchases": [
       2,
       10
@@ -44,34 +45,57 @@
     ]
   },
   "nilai_umum": {
-    "Cost_of_the_Product": 214,
     "Prior_purchases": 3,
     "Discount_offered": 7,
     "Weight_in_gms": 4141,
     "Mode_of_Shipment": "Ship",
-    "Product_importance": "low"
+    "Product_importance": "low",
+    "Kategori_Harga": "murah"
   },
   "batas_clip": {
-    "Cost_of_the_Product": [
-      46.0,
-      374.0
-    ],
     "Prior_purchases": [
       1.5,
       5.5
     ],
     "Weight_in_gms": [
-      -2975.0,
-      9865.0
+      -2974.0,
+      9866.0
     ]
   },
+  "kategori_harga": {
+    "urutan": [
+      "murah",
+      "sedang",
+      "mahal"
+    ],
+    "batas_usd": [
+      96.0,
+      184.0,
+      240.0,
+      310.0
+    ],
+    "batas_rupiah": {
+      "murah": [
+        0,
+        100000
+      ],
+      "sedang": [
+        100000,
+        500000
+      ],
+      "mahal": [
+        500000,
+        null
+      ]
+    }
+  },
   "metrik_uji": {
-    "Train Acc": 0.6921,
-    "Test Acc": 0.6773,
-    "Precision": 0.9855,
-    "Recall": 0.4661,
-    "F1-Score": 0.6329,
-    "ROC-AUC": 0.7496
+    "Train Acc": 0.691,
+    "Test Acc": 0.6758,
+    "Precision": 0.9854,
+    "Recall": 0.4638,
+    "F1-Score": 0.6307,
+    "ROC-AUC": 0.7337
   },
   "baseline": 0.5967,
   "versi": {

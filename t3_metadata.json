@@ -1,0 +1,82 @@
+{
+  "model": "Random Forest",
+  "threshold": 0.55,
+  "label": {
+    "0": "Tepat waktu",
+    "1": "Terlambat"
+  },
+  "kolom_input": [
+    "Mode_of_Shipment",
+    "Cost_of_the_Product",
+    "Prior_purchases",
+    "Product_importance",
+    "Discount_offered",
+    "Weight_in_gms"
+  ],
+  "pilihan_kategori": {
+    "Mode_of_Shipment": [
+      "Flight",
+      "Road",
+      "Ship"
+    ],
+    "Product_importance": [
+      "high",
+      "low",
+      "medium"
+    ]
+  },
+  "rentang_numerik": {
+    "Cost_of_the_Product": [
+      96,
+      310
+    ],
+    "Prior_purchases": [
+      2,
+      10
+    ],
+    "Discount_offered": [
+      1,
+      65
+    ],
+    "Weight_in_gms": [
+      1001,
+      7846
+    ]
+  },
+  "nilai_umum": {
+    "Cost_of_the_Product": 214,
+    "Prior_purchases": 3,
+    "Discount_offered": 7,
+    "Weight_in_gms": 4141,
+    "Mode_of_Shipment": "Ship",
+    "Product_importance": "low"
+  },
+  "batas_clip": {
+    "Cost_of_the_Product": [
+      46.0,
+      374.0
+    ],
+    "Prior_purchases": [
+      1.5,
+      5.5
+    ],
+    "Weight_in_gms": [
+      -2975.0,
+      9865.0
+    ]
+  },
+  "metrik_uji": {
+    "Train Acc": 0.6921,
+    "Test Acc": 0.6773,
+    "Precision": 0.9855,
+    "Recall": 0.4661,
+    "F1-Score": 0.6329,
+    "ROC-AUC": 0.7496
+  },
+  "baseline": 0.5967,
+  "versi": {
+    "scikit-learn": "1.9.1",
+    "pandas": "3.0.5",
+    "numpy": "2.5.3"
+  }
+}

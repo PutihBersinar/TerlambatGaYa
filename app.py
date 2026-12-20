@@ -1,12 +1,14 @@
 """TerlambatGaYa: menebak apakah paket e-commerce akan sampai terlambat, dari data saat pembelian."""
 import json
+import sys
 from pathlib import Path
 
 import joblib
 import pandas as pd
 import streamlit as st
 
-FOLDER = Path(__file__).parent
+MODEL_DIR = Path(__file__).parent / 'model'
+sys.path.insert(0, str(MODEL_DIR))  # model.joblib memanggil t3_fitur.py saat dimuat
 
 # Harga di dataset dalam dolar AS; form memakai rupiah dengan kurs tetap ini.
 # Sumber: kurs pasar spot sekitar Rp18.400-18.450 per USD, pertengahan Desember 2026.
@@ -56,8 +58,8 @@ st.markdown(
 
 @st.cache_resource
 def muat_model():
-    model = joblib.load(FOLDER / 't3_model.joblib')
-    with open(FOLDER / 't3_metadata.json') as fh:
+    model = joblib.load(MODEL_DIR / 't3_model.joblib')
+    with open(MODEL_DIR / 't3_metadata.json') as fh:
         return model, json.load(fh)
 
 
@@ -66,7 +68,7 @@ try:
 except Exception as err:  # file hilang atau versi scikit-learn tidak cocok
     st.error(
         'Model gagal dimuat. Pastikan `t3_model.joblib`, `t3_fitur.py`, dan `t3_metadata.json` '
-        'ada di folder yang sama dengan `app.py`, dan versi scikit-learn sama dengan yang tertulis '
+        'ada di folder `model/`, dan versi scikit-learn sama dengan yang tertulis '
         f'di `t3_metadata.json`.\n\nDetail: `{err}`',
         icon=':material/error:',
     )
